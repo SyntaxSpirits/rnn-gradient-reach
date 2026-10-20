@@ -73,6 +73,34 @@ uv venv .venv && uv pip install -r analysis/requirements.txt
 Every run is seeded from its key, so any row of `results/*/runs.csv` can be rerun
 exactly. Plans resume where they stopped.
 
+## Verification
+
+Rerunning 63 runs drawn from all six plans with this code (commit 46291dd, rustc 1.99, on
+the Apple M1 Pro of the original runs) reproduced their `runs.csv` rows (except `seconds`),
+validation histories, probes and gradient curves bit for bit. Eight PyTorch runs rerun with
+PyTorch 2.9.1 reproduced their rows in `results/pytorch/runs.csv` (except `seconds`).
+
+`python -m analysis results`, run on the archived results with the pinned
+`analysis/requirements.txt`, reproduces the tables in `results/analysis/` byte for byte.
+Their SHA-256 checksums:
+
+```
+bfc5518ccb946c5b2037c5cd058911886a8e70decd58cddc93caeb06b420f978  chrono_mismatch.csv
+ed9077542a32c53ff8b370c7ccd3865e8dbcfc43eddc1a239d1e54ccc8edf6bf  confirmatory_per_condition.csv
+5039ba6f5f5425c4d334252631cc59c7f2956aec23f3dc7318574405ece5b3a1  confirmatory_within_condition.csv
+0dfaa55fb8e70a41c759a5eb9dcb6147ef60987348c681b2268f21bd79bd0895  fit_quality.csv
+e4431b33d495665b3feab595f862e03c4de55efed4e7d803b42f4825c5f85286  hazard.csv
+223f609be4be9237aa62b2fb8d00ce21fe2675a6b0a37afab2c4ecfb743306e2  long_budget.csv
+9ebbbba69757070f77a19a63fc4f82c91e950d8c13cf6988c65fdc9f3c09a224  more_seeds_solved.csv
+a1398270ee07f067b309304ac3a1882b4bc75c8153678dbaaae7993318651d52  outcomes.csv
+0fddc67d02abaf2fc98a45749dde63464944119a21a249ecbd1f1312bb0f3e21  prediction.csv
+87fae0e4a75de7b62dc6dc8ac729447f789a901ec241f02ff7100bf6b2956145  predictions.csv
+e7efa7728e23bd948d98c357359ec229764a52ee1689071dc0d101948a22113c  reach.csv
+9dc7ac84b6217d7bfcb46e567632f91b6f0b17418917d0c8d1cf0f5d5e66ece4  regulariser_effects.csv
+66a1cc8b02ce718822df5d76a2b32c2cf359353cbd370dfb0f1143d61cc3ea49  task_probes.csv
+6bb0c8f1376965b8b33452011b4295457dcf880e55ef9307456fec2a06d48751  within_condition.csv
+```
+
 ## Results layout
 
 `results/<plan>/runs.csv`, `history.csv` and `probes.csv` hold one row per run, per

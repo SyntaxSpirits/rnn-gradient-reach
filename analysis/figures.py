@@ -73,9 +73,15 @@ def curves(frame, path, task, length, update, mode="eval"):
             if r.empty:
                 continue
             mean = r.groupby("lag")["state_log_mean"].mean() / np.log(10)
-            ax.plot(mean.index, mean.to_numpy(), label=regulariser.replace("_", " "), lw=1.1)
+            ax.plot(
+                mean.index,
+                mean.to_numpy(),
+                label=regulariser.replace("_", " "),
+                color=f"C{REGULARISERS.index(regulariser)}",
+                lw=1.1,
+            )
         ax.set_title(f"{arch.upper()}, {init} initialisation")
-        ax.set_ylabel("log10 state-gradient norm")
+        ax.set_ylabel("log10 input sensitivity")
     for ax in axes[-1]:
         ax.set_xlabel("lag k")
     axes[0, 0].legend(fontsize=6)
@@ -102,7 +108,7 @@ def slope_vs_time(data, path):
                     label=f"{init}, {'solved' if solved else 'not solved'}",
                 )
         ax.set_title(task)
-        ax.set_xlabel("state-gradient log-slope per step at update 100")
+        ax.set_xlabel("input-sensitivity slope s per step at update 100")
     axes[0].set_ylabel("updates to solve (budget if not solved)")
     axes[0].legend(fontsize=7)
     fig.savefig(path, dpi=200)
@@ -155,7 +161,7 @@ def within_condition(data, path):
             label="did not" if row == 0 else None,
         )
     ax.set_yticks(range(len(labels)), labels, fontsize=7)
-    ax.set_xlabel("state-gradient log-slope per step at update 100 (evaluation mode)")
+    ax.set_xlabel("input-sensitivity slope s per step at update 100 (evaluation mode)")
     ax.legend(fontsize=7, loc="lower right")
     fig.savefig(path)
     plt.close(fig)
