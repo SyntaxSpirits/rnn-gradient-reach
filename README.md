@@ -4,6 +4,10 @@ How dropout and zoneout change how far gradients reach back in time in LSTM and 
 networks, and whether that reach, measured early in training, predicts which runs learn
 long-range dependencies.
 
+Paper: O. Kholodniak and O. Prokhorov, *Gate Initialisation versus Recurrent Dropout and
+Zoneout in Learning Long Dependencies: A Controlled Study of LSTM and GRU Networks on
+Synthetic Tasks*, [arXiv:2610.29034](https://arxiv.org/abs/2610.29034), 2026.
+
 Networks are trained with [rust-lstm](https://github.com/SyntaxSpirits/rust-lstm)
 0.10.0 ([doi:10.5281/zenodo.23200142](https://doi.org/10.5281/zenodo.23200142)), whose
 backpropagation through time is checked against finite differences and PyTorch.
