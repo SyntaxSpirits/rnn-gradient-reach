@@ -1,0 +1,7 @@
+experiment commit: f8b79a168d49db93b4d1415ef88feba60de4b1d9
+rust-lstm: name = "rust-lstm" version = "0.10.0" source = "registry+https://github.com/rust-lang/crates.io-index" 
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+machine: Apple M1 Pro, 8 cores, macOS 14.5
+started: 2026-11-07T03:23:14Z
+command: rnn-gradient-reach plan gru_keep --jobs 8
+finished: 2026-11-07T03:30:54Z

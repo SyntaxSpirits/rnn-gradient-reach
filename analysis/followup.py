@@ -9,6 +9,10 @@
   criterion within 20 000 updates.
 - chrono_mismatch: success and time to solve with chrono horizon T/4 and 4T against
   the matched horizon T and conventional initialisation.
+- fixed_bias, gru_keep: success and time to solve with a common bias at log(T/2) and, for
+  the GRU, an update-gate bias of -1, against conventional and chrono initialisation.
+- lr_3e-4, lr_3e-3: success and time to solve of conventional and chrono initialisation
+  at the two other learning rates, with the main grid as 1e-3.
 """
 
 import os
@@ -64,6 +68,43 @@ def chrono_mismatch(root):
     return table.sort_values(["task", "length", "arch", "order"]).drop(columns="order")
 
 
+def outcome_counts(runs, by):
+    runs = runs.assign(time=censored_time(runs))
+    table = runs.groupby(by).agg(
+        runs=("solved", "size"),
+        solved=("solved", "sum"),
+        solved_on_test=("solved_on_test", "sum"),
+        restricted_mean_time=("time", "mean"),
+    )
+    return table.reset_index()
+
+
+def init_baselines(root):
+    main = load_runs(os.path.join(root, "main"))
+    plans = [load_runs(os.path.join(root, plan)) for plan in ("fixed_bias", "gru_keep") if available(root, plan)]
+    runs = pd.concat([main[main["regulariser"] == "none"], *plans], ignore_index=True)
+    table = outcome_counts(runs, ["task", "length", "arch", "init"])
+    order = {"conventional": 0, "gru-keep": 1, "fixed-bias": 2, "chrono": 3}
+    table = table.assign(order=lambda t: t["init"].map(order))
+    return table.sort_values(["task", "length", "arch", "order"]).drop(columns="order")
+
+
+def learning_rates(root):
+    main = load_runs(os.path.join(root, "main"))
+    frames = [main[main["regulariser"] == "none"].assign(learning_rate=1e-3)]
+    for plan in ("lr_3e-4", "lr_3e-3"):
+        if available(root, plan):
+            frames.append(load_runs(os.path.join(root, plan)).assign(learning_rate=float(plan[3:])))
+    table = outcome_counts(pd.concat(frames, ignore_index=True), ["task", "length", "arch", "learning_rate", "init"])
+    return table.sort_values(["task", "length", "arch", "learning_rate", "init"], ascending=[True, True, True, True, False])
+
+
+def at_least_as_many(table, by, better, worse):
+    solved = table.pivot_table(index=by, columns="init", values="solved")
+    solved = solved.dropna(subset=[better, worse])
+    return int((solved[better] >= solved[worse]).sum()), len(solved)
+
+
 def available(root, plan):
     return os.path.exists(os.path.join(root, plan, "runs.csv"))
 
@@ -86,3 +127,15 @@ def run_all(root, out, rng):
         table = chrono_mismatch(root)
         table.to_csv(os.path.join(out, "chrono_mismatch.csv"), index=False)
         print(table.round(0).to_string(index=False))
+    if available(root, "fixed_bias"):
+        table = init_baselines(root)
+        table.to_csv(os.path.join(out, "init_baselines.csv"), index=False)
+        print(table.round(0).to_string(index=False))
+        held, total = at_least_as_many(table, ["task", "length", "arch"], "fixed-bias", "conventional")
+        print(f"H1 fixed-bias solved >= conventional in {held} of {total} conditions")
+    if available(root, "lr_3e-4") and available(root, "lr_3e-3"):
+        table = learning_rates(root)
+        table.to_csv(os.path.join(out, "learning_rates.csv"), index=False)
+        print(table.round({"restricted_mean_time": 0}).to_string(index=False))
+        held, total = at_least_as_many(table, ["task", "length", "arch", "learning_rate"], "chrono", "conventional")
+        print(f"H2 chrono solved >= conventional in {held} of {total} condition-rate pairs")
