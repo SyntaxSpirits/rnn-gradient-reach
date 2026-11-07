@@ -46,6 +46,25 @@ Planned on 2026-10-08, after the main grid, before any of these runs:
   T, to see how much of the advantage of chrono initialisation depends on knowing the
   task length. Descriptive.
 
+## Follow-up runs after submission
+
+Planned on 2026-11-07, after submission to TMLR and before any of these runs or any
+reviews. All use the unregularised conditions at the main-grid lengths, seeds 0–4,
+budget 5000 updates and otherwise the main-grid settings.
+
+- `fixed_bias` — every unit gets the median chrono timescale T/2 (LSTM forget and input
+  biases log(T/2) and −log(T/2), GRU update bias −log(T/2)), to separate a spread of
+  timescales from a suitable common bias. Expected: at least as many runs reach the
+  criterion as with conventional initialisation in every condition. Reported as solved
+  counts and restricted mean updates beside conventional and chrono initialisation.
+- `gru_keep` — GRU with update-gate bias −1, the counterpart of the LSTM forget-gate
+  bias of 1. Descriptive.
+- `lr_3e-4`, `lr_3e-3` — conventional and chrono initialisation at Adam learning rates
+  3e-4 and 3e-3. Expected: at each rate, chrono initialisation reaches the criterion in
+  at least as many runs as conventional initialisation in every condition. The learning
+  rate is not part of the run key; rerun single runs of these plans with
+  `run <key> --lr RATE`.
+
 ## PyTorch replication
 
 After the main analysis, the unregularised conditions of the main grid (both architectures and initialisations, all

@@ -15,8 +15,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage:
-  rnn-gradient-reach plan <calibrate|calibrate_long|main> [--jobs N] [--out DIR]
-  rnn-gradient-reach run <key> [--out DIR]
+  rnn-gradient-reach plan <name> [--jobs N] [--out DIR]
+  rnn-gradient-reach run <key> [--lr RATE] [--out DIR]
   rnn-gradient-reach count <plan>
 
 A key lists arch,task,length,init,regulariser,rate,seed,hidden,max_updates as in the
@@ -45,7 +45,15 @@ fn main() -> ExitCode {
             None => return usage(),
         },
         (Some("run"), Some(key)) => match Config::from_key(key) {
-            Some(config) => runner::run_all(vec![config], &out("single"), 1),
+            Some(mut config) => {
+                if let Some(lr) = option("--lr") {
+                    match lr.parse() {
+                        Ok(lr) => config.learning_rate = lr,
+                        Err(_) => return usage(),
+                    }
+                }
+                runner::run_all(vec![config], &out("single"), 1)
+            }
             None => return usage(),
         },
         (Some("count"), Some(name)) => match plans::plan(name) {

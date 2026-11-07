@@ -101,13 +101,17 @@ const MIXED: [(Task, usize, Arch, Regulariser); 13] = [
     (Task::Recall, 45, Arch::Lstm, Regulariser::ZoneoutHidden),
 ];
 
-pub const NAMES: [&str; 6] = [
+pub const NAMES: [&str; 10] = [
     "calibrate",
     "calibrate_long",
     "main",
     "long_budget",
     "chrono_mismatch",
     "more_seeds",
+    "fixed_bias",
+    "gru_keep",
+    "lr_3e-4",
+    "lr_3e-3",
 ];
 
 /// The runs of a named plan; `None` for an unknown name.
@@ -207,9 +211,34 @@ pub fn plan(name: &str) -> Option<Vec<Config>> {
             }
             configs
         }
+        "fixed_bias" => unregularised_main(&Arch::ALL, &[Init::FixedBias], 1e-3),
+        "gru_keep" => unregularised_main(&[Arch::Gru], &[Init::GruKeep], 1e-3),
+        "lr_3e-4" => unregularised_main(&Arch::ALL, &Init::ALL, 3e-4),
+        "lr_3e-3" => unregularised_main(&Arch::ALL, &Init::ALL, 3e-3),
         _ => return None,
     };
     Some(configs)
+}
+
+/// Unregularised runs at the main-grid lengths, seeds 0-4. The learning rate is not part
+/// of the run key, so plans that differ only in it need separate output directories.
+fn unregularised_main(archs: &[Arch], inits: &[Init], learning_rate: f64) -> Vec<Config> {
+    let mut configs = Vec::new();
+    for seed in 0..5 {
+        for &arch in archs {
+            for &init in inits {
+                for (task, lengths) in MAIN_LENGTHS {
+                    for length in lengths {
+                        let mut c =
+                            Config::new(arch, task, length, init, Regulariser::None, seed);
+                        c.learning_rate = learning_rate;
+                        configs.push(c);
+                    }
+                }
+            }
+        }
+    }
+    configs
 }
 
 fn unregularised(seeds: std::ops::Range<u64>, lengths: &[(Task, &[usize])]) -> Vec<Config> {

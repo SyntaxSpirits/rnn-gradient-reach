@@ -18,6 +18,22 @@ pub enum Init {
     ChronoShort,
     /// Chrono initialisation with T_max four times the task length.
     ChronoLong,
+    /// The median chrono timescale T/2 for every unit instead of a spread.
+    FixedBias,
+    /// GRU update-gate bias -1, the counterpart of an LSTM forget-gate bias of 1.
+    GruKeep,
+}
+
+/// Gate biases at initialisation, given as log-timescales log u: the LSTM forget and
+/// input biases become log u and -log u, the GRU update bias -log u.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GateBias {
+    /// LSTM forget-gate bias 1, all other biases 0.
+    Default,
+    /// u_j ~ U[1, T_max - 1] for every unit j.
+    Chrono(usize),
+    /// The same log u for every unit.
+    Fixed(f64),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +95,7 @@ impl Init {
     /// The two initialisations of the main grid.
     pub const ALL: [Init; 2] = [Init::Conventional, Init::Chrono];
     pub const MISMATCHED: [Init; 2] = [Init::ChronoShort, Init::ChronoLong];
+    pub const FOLLOW_UP: [Init; 2] = [Init::FixedBias, Init::GruKeep];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -86,16 +103,20 @@ impl Init {
             Init::Chrono => "chrono",
             Init::ChronoShort => "chrono-short",
             Init::ChronoLong => "chrono-long",
+            Init::FixedBias => "fixed-bias",
+            Init::GruKeep => "gru-keep",
         }
     }
 
-    /// T_max of chrono initialisation for a task of the given length.
-    pub fn chrono_horizon(self, length: usize) -> Option<usize> {
+    /// Gate biases for a task of the given length.
+    pub fn gate_bias(self, length: usize) -> GateBias {
         match self {
-            Init::Conventional => None,
-            Init::Chrono => Some(length),
-            Init::ChronoShort => Some((length / 4).max(3)),
-            Init::ChronoLong => Some(4 * length),
+            Init::Conventional => GateBias::Default,
+            Init::Chrono => GateBias::Chrono(length),
+            Init::ChronoShort => GateBias::Chrono((length / 4).max(3)),
+            Init::ChronoLong => GateBias::Chrono(4 * length),
+            Init::FixedBias => GateBias::Fixed((length as f64 / 2.0).ln()),
+            Init::GruKeep => GateBias::Fixed(1.0),
         }
     }
 }
@@ -192,6 +213,7 @@ impl Config {
         let init = Init::ALL
             .into_iter()
             .chain(Init::MISMATCHED)
+            .chain(Init::FOLLOW_UP)
             .find(|i| i.name() == f[3])?;
         let regulariser = Regulariser::ALL.into_iter().find(|r| r.name() == f[4])?;
         let mut config = Config::new(

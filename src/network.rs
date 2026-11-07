@@ -1,4 +1,4 @@
-use crate::config::{Arch, Config, Regulariser};
+use crate::config::{Arch, Config, GateBias, Regulariser};
 use ndarray::{s, Array2};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -24,32 +24,34 @@ pub enum RnnGradients {
 }
 
 impl Rnn {
-    /// Builds a one-layer network. Without a chrono horizon the LSTM forget-gate bias is
-    /// 1 and all other biases 0; with horizon T_max the gate biases follow chrono
-    /// initialisation. Biases are set on `b_ih`; `b_hh` stays zero, so the stated value
-    /// is the effective bias.
+    /// Builds a one-layer network with the given gate biases. Biases are set on `b_ih`;
+    /// `b_hh` stays zero, so the stated value is the effective bias.
     pub fn new(
         arch: Arch,
         input: usize,
         hidden: usize,
         regulariser: Regulariser,
         rate: f64,
-        chrono_horizon: Option<usize>,
+        gate_bias: GateBias,
         rng: &mut StdRng,
     ) -> Rnn {
-        let mut timescales = |t_max: usize| -> Vec<f64> {
-            (0..hidden)
-                .map(|_| rng.gen_range(1.0..(t_max - 1) as f64).ln())
-                .collect()
+        let log_timescales = match gate_bias {
+            GateBias::Default => None,
+            GateBias::Chrono(t_max) => Some(
+                (0..hidden)
+                    .map(|_| rng.gen_range(1.0..(t_max - 1) as f64).ln())
+                    .collect::<Vec<f64>>(),
+            ),
+            GateBias::Fixed(log_u) => Some(vec![log_u; hidden]),
         };
         match arch {
             Arch::Lstm => {
                 let mut net = LSTMNetwork::new(input, hidden, 1);
                 let b = &mut net.get_cells_mut()[0].b_ih;
-                match chrono_horizon {
+                match log_timescales {
                     None => b.slice_mut(s![hidden..2 * hidden, ..]).fill(1.0),
-                    Some(t_max) => {
-                        for (j, log_u) in timescales(t_max).into_iter().enumerate() {
+                    Some(log_us) => {
+                        for (j, log_u) in log_us.into_iter().enumerate() {
                             b[[j, 0]] = -log_u;
                             b[[hidden + j, 0]] = log_u;
                         }
@@ -67,9 +69,9 @@ impl Rnn {
             }
             Arch::Gru => {
                 let mut net = GRUNetwork::new(input, hidden, 1);
-                if let Some(t_max) = chrono_horizon {
+                if let Some(log_us) = log_timescales {
                     let b = &mut net.get_cells_mut()[0].b_iz;
-                    for (j, log_u) in timescales(t_max).into_iter().enumerate() {
+                    for (j, log_u) in log_us.into_iter().enumerate() {
                         b[[j, 0]] = -log_u;
                     }
                 }
@@ -211,7 +213,7 @@ impl Model {
             config.hidden,
             config.regulariser,
             config.rate,
-            config.init.chrono_horizon(config.length),
+            config.init.gate_bias(config.length),
             &mut init_rng,
         );
         Model {
