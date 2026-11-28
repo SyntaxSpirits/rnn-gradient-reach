@@ -15,16 +15,20 @@ REGULARISERS = [
     "zoneout_hidden",
     "zoneout_both",
 ]
+LINE_STYLES = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1)), (0, (8, 2)), (0, (1, 3))]
 PANELS = [(a, i) for a in ("lstm", "gru") for i in ("conventional", "chrono")]
 
-plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "savefig.bbox": "tight"})
+plt.rcParams.update(
+    {"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
+     "savefig.bbox": "tight"}
+)
 
-TEXT_WIDTH = 6.3
+TEXT_WIDTH = 5.15
 
 
 def outcomes(table, path):
     tasks = list(table["task"].unique())
-    fig, axes = plt.subplots(len(tasks), 1, figsize=(TEXT_WIDTH, 3.5 * len(tasks)), squeeze=False)
+    fig, axes = plt.subplots(len(tasks), 1, figsize=(TEXT_WIDTH, 3.1 * len(tasks)), squeeze=False)
     for ax, task in zip(axes[:, 0], tasks):
         t = table[table["task"] == task]
         lengths = sorted(t["length"].unique())
@@ -40,21 +44,27 @@ def outcomes(table, path):
                 f"{int(row['solved'])}/{int(row['runs'])}\n{int(round(row['restricted_mean_time'], -2))}",
                 ha="center",
                 va="center",
-                fontsize=5.6,
+                linespacing=1.05,
                 color="white" if grid[r, c] > 0.6 else "black",
             )
         ax.imshow(grid, cmap="Greens", vmin=0, vmax=1, aspect="auto")
-        ax.set_yticks(range(len(REGULARISERS)), [r.replace("_", " ") for r in REGULARISERS], fontsize=7)
-        ax.set_xticks(
-            range(len(columns)),
-            [f"{a.upper()}\n{'conv.' if i == 'conventional' else 'chrono'}\nT={l}" for a, i, l in columns],
-            fontsize=6.5,
-        )
+        ax.set_yticks(range(len(REGULARISERS)), [r.replace("_", " ") for r in REGULARISERS])
+        ax.set_xticks(range(len(columns)), [str(l) for _, _, l in columns])
+        ax.tick_params(length=0)
+        for group, (arch, init) in enumerate(PANELS):
+            ax.text(
+                group * len(lengths) + (len(lengths) - 1) / 2,
+                -0.65,
+                f"{arch.upper()} {'conv.' if init == 'conventional' else 'chrono'}",
+                ha="center",
+                va="bottom",
+            )
         for boundary in range(len(lengths), len(columns), len(lengths)):
             ax.axvline(boundary - 0.5, color="white", lw=2)
-        ax.set_title(f"{task}: runs reaching the criterion and restricted mean updates (budget 5000)")
-    fig.tight_layout()
-    fig.savefig(path, dpi=200)
+        ax.set_title(task, loc="left", pad=14, fontweight="bold")
+        ax.set_xlabel("sequence length T")
+    fig.tight_layout(h_pad=1.5)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
 
 
@@ -65,7 +75,7 @@ def curves(frame, path, task, length, update, mode="eval"):
         & (frame["update"] == update)
         & (frame["mode"] == mode)
     ]
-    fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH, 4.8), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH, 4.8), sharex=True, sharey=True, layout="constrained")
     for ax, (arch, init) in zip(axes.flat, PANELS):
         g = c[(c["arch"] == arch) & (c["init"] == init)]
         for regulariser in REGULARISERS:
@@ -78,15 +88,18 @@ def curves(frame, path, task, length, update, mode="eval"):
                 mean.to_numpy(),
                 label=regulariser.replace("_", " "),
                 color=f"C{REGULARISERS.index(regulariser)}",
-                lw=1.1,
+                ls=LINE_STYLES[REGULARISERS.index(regulariser)],
+                lw=1.2,
             )
-        ax.set_title(f"{arch.upper()}, {init} initialisation")
+        ax.set_title(f"{arch.upper()}, {init}")
+    for ax in axes[:, 0]:
         ax.set_ylabel("log10 input sensitivity")
     for ax in axes[-1]:
         ax.set_xlabel("lag k")
-    axes[0, 0].legend(fontsize=6)
-    fig.suptitle(f"{task}, T = {length}, update {update}, {mode} mode, mean over seeds", fontsize=8.5)
-    fig.savefig(path, dpi=200)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=3, frameon=False)
+    with plt.rc_context({"savefig.bbox": "standard"}):
+        fig.savefig(path, dpi=300)
     plt.close(fig)
 
 
@@ -146,7 +159,7 @@ def within_condition(data, path):
         + data["regulariser"].str.replace("_", " ")
     )
     labels = sorted(data["label"].unique())
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 0.3 * len(labels) + 1.0))
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 0.3 * len(labels) + 1.0), layout="constrained")
     for row, label in enumerate(labels):
         g = data[data["label"] == label]
         jitter = (np.arange(len(g)) % 3 - 1) * 0.12
@@ -160,8 +173,9 @@ def within_condition(data, path):
             edgecolors="C3",
             label="did not" if row == 0 else None,
         )
-    ax.set_yticks(range(len(labels)), labels, fontsize=7)
-    ax.set_xlabel("input-sensitivity slope s per step at update 100 (evaluation mode)")
-    ax.legend(fontsize=7, loc="lower right")
-    fig.savefig(path)
+    ax.set_yticks(range(len(labels)), labels)
+    ax.set_xlabel("slope s per step at update 100 (evaluation mode)")
+    fig.legend(loc="outside upper center", ncol=2, frameon=False)
+    with plt.rc_context({"savefig.bbox": "standard"}):
+        fig.savefig(path)
     plt.close(fig)
