@@ -102,6 +102,10 @@ Rerunning 63 runs drawn from all six plans with this code (commit 46291dd, rustc
 the Apple M1 Pro of the original runs) reproduced their `runs.csv` rows (except `seconds`),
 validation histories, probes and gradient curves bit for bit. Eight PyTorch runs rerun with
 PyTorch 2.9.1 reproduced their rows in `results/pytorch/runs.csv` (except `seconds`).
+The follow-up plans ran at commit f8b79a1, which also changed how gate biases are set;
+four main-grid runs rerun at b133e26 (both architectures and initialisations, no
+regulariser, dropout and zoneout) reproduced their rows, histories, probes and curves
+bit for bit.
 
 `python -m analysis results`, run on the archived results with the pinned
 `analysis/requirements.txt`, reproduces the tables in `results/analysis/` byte for byte.
@@ -122,6 +126,8 @@ e7efa7728e23bd948d98c357359ec229764a52ee1689071dc0d101948a22113c  reach.csv
 9dc7ac84b6217d7bfcb46e567632f91b6f0b17418917d0c8d1cf0f5d5e66ece4  regulariser_effects.csv
 66a1cc8b02ce718822df5d76a2b32c2cf359353cbd370dfb0f1143d61cc3ea49  task_probes.csv
 6bb0c8f1376965b8b33452011b4295457dcf880e55ef9307456fec2a06d48751  within_condition.csv
+78c3aa011e23e93c76d160967a6385747fb767435d58dfb71aa65efc8eabd4ef  init_baselines.csv
+3fa9bd093019dcaef94f64fa9e0d7605789e3ae52bf14dce528bb9d447630e00  learning_rates.csv
 ```
 
 ## Results layout
@@ -129,8 +135,9 @@ e7efa7728e23bd948d98c357359ec229764a52ee1689071dc0d101948a22113c  reach.csv
 `results/<plan>/runs.csv`, `history.csv` and `probes.csv` hold one row per run, per
 validation and per probe; `PROVENANCE.txt` in the main and follow-up plans records the code revision,
 toolchain and machine. The per-run gradient curves (`results/<plan>/curves/`, about
-220 MB for all plans) are archived with the summaries at
-[doi:10.5281/zenodo.23285386](https://doi.org/10.5281/zenodo.23285386). The analysis reads all
+220 MB) of the six original plans are archived with the summaries at
+[doi:10.5281/zenodo.23285386](https://doi.org/10.5281/zenodo.23285386); the curves of the
+four follow-up plans are not archived, and no reported result uses them. The analysis reads all
 plans in `results/` and writes tables and figures to `results/analysis/`.
 
 ## Licence

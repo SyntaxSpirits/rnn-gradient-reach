@@ -137,5 +137,6 @@ def run_all(root, out, rng):
         table = learning_rates(root)
         table.to_csv(os.path.join(out, "learning_rates.csv"), index=False)
         print(table.round({"restricted_mean_time": 0}).to_string(index=False))
-        held, total = at_least_as_many(table, ["task", "length", "arch", "learning_rate"], "chrono", "conventional")
-        print(f"H2 chrono solved >= conventional in {held} of {total} condition-rate pairs")
+        new_rates = table[table["learning_rate"] != 1e-3]
+        held, total = at_least_as_many(new_rates, ["task", "length", "arch", "learning_rate"], "chrono", "conventional")
+        print(f"H2 chrono solved >= conventional in {held} of {total} conditions at the two new rates")
